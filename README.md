@@ -22,3 +22,6 @@ uv run pytest -n 4
 
 See [docs/PLAN.md](docs/PLAN.md) for the threat model and [docs/DECISIONS.md](docs/DECISIONS.md) for
 design trade-offs.
+
+## License
+[MIT](LICENSE)
