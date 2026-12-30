@@ -1,0 +1,48 @@
+# Agents and tool servers share no network, so the gateway is the only path between them.
+name: agent-guardrail
+
+services:
+  desk:
+    build: &build { context: ., dockerfile: docker/Dockerfile }
+    image: agent-guardrail/app
+    command: python -m demo.desk_server
+    environment:
+      DESK_HOST: 0.0.0.0
+      DESK_ALLOWED_HOSTS: desk:8090
+      DESK_KEY: ${DESK_KEY:-demo-only-desk-server-key}
+    networks: [tools]
+
+  gateway:
+    build: *build
+    image: agent-guardrail/app
+    environment:
+      DESK_URL: http://desk:8090/mcp
+      DESK_KEY: ${DESK_KEY:-demo-only-desk-server-key}
+      GUARDRAIL_ALLOWED_HOSTS: 127.0.0.1:*,localhost:*,gateway:8080
+      GUARDRAIL_KEY_SUPPORT_BOT: ${GUARDRAIL_KEY_SUPPORT_BOT:-demo-only-support-bot-key}
+      GUARDRAIL_KEY_REPORT_BOT: ${GUARDRAIL_KEY_REPORT_BOT:-demo-only-report-bot-key}
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [agents, tools]
+    depends_on: [desk]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 5s
+      start_period: 20s
+      start_interval: 1s
+
+  agent:
+    build: *build
+    image: agent-guardrail/app
+    profiles: [demo]
+    command: python -m demo.agent
+    environment:
+      GUARDRAIL_URL: http://gateway:8080/mcp
+      GUARDRAIL_KEY_SUPPORT_BOT: ${GUARDRAIL_KEY_SUPPORT_BOT:-demo-only-support-bot-key}
+    networks: [agents]
+    depends_on:
+      gateway: { condition: service_healthy }
+
+networks:
+  agents:
+  tools:
+    internal: true
