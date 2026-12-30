@@ -1,0 +1,15 @@
+# Who may connect, and which tool servers sit behind the gateway.
+# Keys are read from the named environment variables, never from this file.
+agents:
+  - id: support-bot
+    role: support-agent
+    key_env: GUARDRAIL_KEY_SUPPORT_BOT
+  - id: report-bot
+    role: reporting-agent
+    key_env: GUARDRAIL_KEY_REPORT_BOT
+
+upstreams:
+  - name: desk
+    url: http://127.0.0.1:8090/mcp
+    url_env: DESK_URL
+    key_env: DESK_KEY
