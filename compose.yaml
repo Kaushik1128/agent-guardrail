@@ -2,8 +2,34 @@
 name: agent-guardrail
 
 services:
-  desk:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: guardrail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo-only-postgres-password}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, guardrail]
+      interval: 5s
+      start_period: 30s
+      start_interval: 1s
+
+  # Holds the owner's credentials and exits. The gateway never sees them.
+  migrate:
     build: &build { context: ., dockerfile: docker/Dockerfile }
+    image: agent-guardrail/app
+    command: guardrail migrate
+    environment:
+      GUARDRAIL_ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-demo-only-postgres-password}@db/guardrail
+      GUARDRAIL_DB_PASSWORD: ${GUARDRAIL_DB_PASSWORD:-demo-only-gateway-password}
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  desk:
+    build: *build
     image: agent-guardrail/app
     command: python -m demo.desk_server
     environment:
@@ -18,12 +44,15 @@ services:
     environment:
       DESK_URL: http://desk:8090/mcp
       DESK_KEY: ${DESK_KEY:-demo-only-desk-server-key}
+      GUARDRAIL_DATABASE_URL: postgresql://guardrail_gateway:${GUARDRAIL_DB_PASSWORD:-demo-only-gateway-password}@db/guardrail
       GUARDRAIL_ALLOWED_HOSTS: 127.0.0.1:*,localhost:*,gateway:8080
       GUARDRAIL_KEY_SUPPORT_BOT: ${GUARDRAIL_KEY_SUPPORT_BOT:-demo-only-support-bot-key}
       GUARDRAIL_KEY_REPORT_BOT: ${GUARDRAIL_KEY_REPORT_BOT:-demo-only-report-bot-key}
     ports: ["127.0.0.1:8080:8080"]
-    networks: [agents, tools]
-    depends_on: [desk]
+    networks: [agents, tools, data]
+    depends_on:
+      desk: { condition: service_started }
+      migrate: { condition: service_completed_successfully }
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz')"]
       interval: 5s
@@ -46,3 +75,7 @@ networks:
   agents:
   tools:
     internal: true
+  data:
+
+volumes:
+  db:

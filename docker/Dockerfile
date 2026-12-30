@@ -8,6 +8,7 @@ COPY README.md ./
 COPY src src
 RUN uv sync --frozen --no-dev --no-editable
 COPY config config
+COPY policies policies
 COPY demo demo
 RUN useradd --system guardrail
 USER guardrail
