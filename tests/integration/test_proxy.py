@@ -9,7 +9,7 @@ from mcp import Client
 from demo import desk_server
 from guardrail.app import create_app
 from guardrail.config import load_settings
-from tests.conftest import DESK_KEY, SUPPORT_KEY, agent_client, serve, text_of
+from tests.conftest import DESK_KEY, REPORT_KEY, SUPPORT_KEY, agent_client, serve, text_of
 
 VERSION = "2026-07-28"
 
@@ -61,11 +61,13 @@ async def test_tool_error_is_relayed_as_tool_error(gateway_url: str) -> None:
     assert result.is_error
 
 
-async def test_unknown_tool_is_refused(gateway_url: str) -> None:
-    async with agent_client(gateway_url) as client:
-        result = await client.call_tool("desk.format_disk", {})
-    assert result.is_error
-    assert "desk.format_disk" in text_of(result)
+async def test_unknown_and_forbidden_tools_are_indistinguishable(gateway_url: str) -> None:
+    async with agent_client(gateway_url, REPORT_KEY) as client:
+        unknown = await client.call_tool("desk.format_disk", {})
+        forbidden = await client.call_tool("desk.list_tickets", {})
+    assert unknown.is_error
+    assert unknown == forbidden
+    assert "may not use this tool" in text_of(unknown)
 
 
 async def test_unreachable_tool_server_does_not_break_the_gateway(

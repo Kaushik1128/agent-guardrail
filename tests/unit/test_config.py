@@ -9,6 +9,7 @@ ENV = {
     "GUARDRAIL_KEY_SUPPORT_BOT": "a" * 16,
     "GUARDRAIL_KEY_REPORT_BOT": "b" * 16,
     "DESK_KEY": "c" * 16,
+    "GUARDRAIL_DATABASE_URL": "postgresql://unused",
 }
 
 
@@ -26,6 +27,7 @@ def test_secrets_are_not_printed() -> None:
     "change",
     [
         {"DESK_KEY": ""},
+        {"GUARDRAIL_DATABASE_URL": ""},
         {"DESK_KEY": "short"},
         {"GUARDRAIL_KEY_REPORT_BOT": "a" * 16},
         {"GUARDRAIL_CONFIG": "missing.yaml"},

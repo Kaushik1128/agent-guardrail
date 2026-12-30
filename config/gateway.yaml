@@ -1,5 +1,8 @@
 # Who may connect, and which tool servers sit behind the gateway.
 # Keys are read from the named environment variables, never from this file.
+policy: ../policies/support-desk.yaml
+tool_lock: tools.lock.json
+
 agents:
   - id: support-bot
     role: support-agent

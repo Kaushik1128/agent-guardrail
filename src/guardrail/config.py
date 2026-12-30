@@ -38,6 +38,8 @@ class UpstreamConfig(_Strict):
 
 
 class GatewayFile(_Strict):
+    policy: Path
+    tool_lock: Path
     agents: list[AgentConfig] = Field(min_length=1)
     upstreams: list[UpstreamConfig] = Field(min_length=1)
 
@@ -55,10 +57,13 @@ class GatewayFile(_Strict):
 class Settings(_Strict):
     """Everything the gateway needs, with secrets resolved."""
 
+    policy_path: Path
+    tool_lock_path: Path
     agents: tuple[AgentConfig, ...]
     upstreams: tuple[UpstreamConfig, ...]
     secrets: Mapping[str, SecretStr]
     allowed_hosts: tuple[str, ...]
+    database_url: SecretStr
 
     def secret(self, env_name: str) -> str:
         return self.secrets[env_name].get_secret_value()
@@ -92,9 +97,16 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         for u in parsed.upstreams
     )
     hosts = env.get("GUARDRAIL_ALLOWED_HOSTS", "127.0.0.1:*,localhost:*")
+    database_url = env.get("GUARDRAIL_DATABASE_URL", "")
+    if not database_url:
+        raise ConfigError("GUARDRAIL_DATABASE_URL must be set")
+    # Paths in the file are relative to the file, so the working directory does not matter.
     return Settings(
+        policy_path=path.parent / parsed.policy,
+        tool_lock_path=path.parent / parsed.tool_lock,
         agents=tuple(parsed.agents),
         upstreams=upstreams,
         secrets=secrets,
         allowed_hosts=tuple(h.strip() for h in hosts.split(",") if h.strip()),
+        database_url=SecretStr(database_url),
     )
