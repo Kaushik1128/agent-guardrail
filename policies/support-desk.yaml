@@ -1,0 +1,43 @@
+# Deny by default: a tool that is not listed for a role cannot be called or seen by it.
+#   require          every check must hold, otherwise the call is denied
+#   approval.unless  every check must hold, otherwise the call is held for a person
+schema_version: 1
+id: support-desk
+revision: 1
+
+roles:
+  support-agent:
+    rate_limit: { calls: 60, per_seconds: 60 }
+    tools:
+      desk.list_tickets: {}
+      desk.read_ticket:
+        require:
+          - { arg: ticket_id, matches: 'T-[0-9]{1,6}' }
+      desk.read_document:
+        require:
+          - { arg: path, path_under: [/kb] }
+      desk.run_sql:
+        require:
+          - { arg: query, max_length: 2000, sql_read: { tables: [orders] } }
+      desk.send_email:
+        require:
+          - { arg: to, email_domains: [customer.example, shop.example] }
+          - { arg: subject, max_length: 200 }
+          - { arg: body, max_length: 5000 }
+        rate_limit: { calls: 10, per_seconds: 60 }
+      desk.issue_refund:
+        require:
+          - { arg: order_id, gte: 1 }
+          - { arg: amount, gt: 0, lte: 500 }
+          - { arg: reason, max_length: 500 }
+        approval:
+          unless:
+            - { arg: amount, lte: 50 }
+        rate_limit: { calls: 5, per_seconds: 60 }
+
+  reporting-agent:
+    rate_limit: { calls: 30, per_seconds: 60 }
+    tools:
+      desk.run_sql:
+        require:
+          - { arg: query, max_length: 2000, sql_read: { tables: [orders] } }

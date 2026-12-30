@@ -12,6 +12,7 @@ dependencies = [
     "mcp>=2.4,<3",
     "pydantic>=2.12",
     "pyyaml>=6.0",
+    "sqlglot>=26",
     "uvicorn>=0.34",
 ]
 
@@ -24,6 +25,7 @@ dev = [
     "mypy>=1.14",
     "pytest>=8.3",
     "pytest-asyncio>=0.25",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.9",
     "types-jsonschema",
     "types-pyyaml",
@@ -42,7 +44,6 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --strict-markers"
-markers = ["db: needs PostgreSQL (set GUARDRAIL_TEST_ADMIN_URL)"]
 
 [tool.ruff]
 line-length = 100
